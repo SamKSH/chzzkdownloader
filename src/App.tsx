@@ -18,15 +18,21 @@ function App() {
   const [downloads, setDownloads] = useState<DownloadItem[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [cookies, setCookies] = useState('');
+  const [nidAut, setNidAut] = useState('');
+  const [nidSes, setNidSes] = useState('');
   const [showSettings, setShowSettings] = useState(false);
+
+  const getCookieString = () => {
+    if (!nidAut && !nidSes) return undefined;
+    return `NID_AUT=${nidAut}; NID_SES=${nidSes}`;
+  };
 
   const handleAddUrl = async (url: string) => {
     setLoading(true);
     setError(null);
 
     try {
-      const metadata = await fetchMetadata(url, cookies || undefined);
+      const metadata = await fetchMetadata(url, getCookieString());
 
       setDownloads(prev => [
         ...prev,
@@ -53,7 +59,7 @@ function App() {
         resolution.url,
         quality,
         item.metadata.title,
-        cookies || undefined,
+        getCookieString(),
         (progress) => {
           setDownloads(prev => {
             const newDownloads = [...prev];
@@ -84,6 +90,8 @@ function App() {
       console.error('Error starting download:', err);
     }
   };
+
+  // ... (pause, resume, cancel handlers remain the same)
 
   const handlePause = async (index: number) => {
     const item = downloads[index];
@@ -139,7 +147,7 @@ function App() {
             </div>
             <button
               className="btn btn-secondary"
-              onClick={() => setShowSettings(!showSettings)}
+              onClick={() => setShowSettings(true)}
             >
               ⚙️ 설정
             </button>
@@ -150,23 +158,58 @@ function App() {
       <main className="app-main">
         <div className="container">
           {showSettings && (
-            <div className="settings-panel glass-card fade-in">
-              <h2>⚙️ 설정</h2>
-              <div className="setting-item">
-                <label htmlFor="cookies" className="font-bold">
-                  쿠키 (연령 제한 콘텐츠 접근용)
-                </label>
-                <textarea
-                  id="cookies"
-                  className="input"
-                  placeholder="브라우저 개발자 도구에서 복사한 쿠키를 붙여넣으세요..."
-                  value={cookies}
-                  onChange={(e) => setCookies(e.target.value)}
-                  rows={3}
-                />
-                <p className="text-secondary text-sm mt-sm">
-                  💡 치지직 사이트에서 F12 → Network → 요청 헤더의 Cookie 값을 복사하세요
-                </p>
+            <div className="modal-overlay" onClick={() => setShowSettings(false)}>
+              <div className="modal-content glass-card fade-in" onClick={e => e.stopPropagation()}>
+                <div className="modal-header">
+                  <h2>⚙️ 설정</h2>
+                  <button className="close-btn" onClick={() => setShowSettings(false)}>×</button>
+                </div>
+
+                <div className="setting-group">
+                  <h3>연령 제한 콘텐츠 접근 설정</h3>
+                  <p className="text-secondary text-sm mb-md">
+                    성인 인증이 필요한 영상을 다운로드하려면 쿠키 정보가 필요합니다.
+                  </p>
+
+                  <div className="setting-item">
+                    <label htmlFor="nid_aut">NID_AUT</label>
+                    <input
+                      id="nid_aut"
+                      type="text"
+                      className="input"
+                      placeholder="NID_AUT 값을 입력하세요"
+                      value={nidAut}
+                      onChange={(e) => setNidAut(e.target.value)}
+                    />
+                  </div>
+
+                  <div className="setting-item">
+                    <label htmlFor="nid_ses">NID_SES</label>
+                    <input
+                      id="nid_ses"
+                      type="text"
+                      className="input"
+                      placeholder="NID_SES 값을 입력하세요"
+                      value={nidSes}
+                      onChange={(e) => setNidSes(e.target.value)}
+                    />
+                  </div>
+
+                  <div className="help-text">
+                    <p>💡 <strong>쿠키 값 찾는 법:</strong></p>
+                    <ol>
+                      <li>네이버 로그인 후 F12 (개발자 도구)</li>
+                      <li>Application 탭 → Cookies → https://naver.com</li>
+                      <li>NID_AUT, NID_SES 값 복사</li>
+                    </ol>
+                  </div>
+                </div>
+
+                <div className="modal-footer">
+                  <button className="btn btn-primary" onClick={() => setShowSettings(false)}>
+                    저장 및 닫기
+                  </button>
+                </div>
               </div>
             </div>
           )}
